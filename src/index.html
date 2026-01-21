@@ -1,0 +1,120 @@
+<!doctype html>
+<html lang="uk">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>AI Chatbot Client</title>
+    <link
+      href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css"
+      rel="stylesheet"
+    />
+  </head>
+  <body class="bg-light">
+    <div class="container mt-5 mb-5">
+      <div class="row justify-content-center">
+        <div class="col-md-8">
+          <div class="card shadow-sm mb-4">
+            <div class="card-header bg-dark text-white">Чат-бот (OpenAI)</div>
+            <div class="card-body">
+              <div class="mb-3">
+                <label for="userInput" class="form-label"
+                  >Ваше запитання:</label
+                >
+                <div class="input-group">
+                  <input
+                    type="text"
+                    id="userInput"
+                    class="form-control"
+                    placeholder="Напишіть щось..."
+                    maxlength="200"
+                  />
+                  <button id="sendBtn" class="btn btn-dark">Надіслати</button>
+                </div>
+              </div>
+
+              <div class="mb-0">
+                <label for="output" class="form-label"
+                  >Остання відповідь:</label
+                >
+                <input
+                  type="text"
+                  id="output"
+                  class="form-control bg-white"
+                  readonly
+                />
+              </div>
+            </div>
+          </div>
+
+          <div class="card shadow-sm">
+            <div class="card-header bg-secondary text-white">
+              Історія переписки
+            </div>
+            <div class="card-body">
+              <textarea
+                id="history"
+                class="form-control bg-light"
+                rows="10"
+                readonly
+                style="font-family: monospace"
+              ></textarea>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <script>
+      const btn = document.getElementById("sendBtn");
+      const input = document.getElementById("userInput");
+      const output = document.getElementById("output");
+      const history = document.getElementById("history");
+
+      function updateHistory(role, text) {
+        const timestamp = new Date().toLocaleTimeString();
+        // Використовуємо символи для імітації жирного шрифту в текстовому полі
+        const entry = `[${timestamp}] ${role.toUpperCase()}: ${text}\n`;
+        history.value += entry;
+        history.scrollTop = history.scrollHeight;
+      }
+
+      async function sendMessage() {
+        const message = input.value.trim();
+        if (!message) return;
+
+        btn.disabled = true;
+        output.value = "Обробка запиту...";
+        updateHistory("Користувач", message);
+
+        try {
+          const response = await fetch("http://localhost:4000/api/chat", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ message }),
+          });
+          const data = await response.json();
+
+          if (data.success) {
+            output.value = data.reply;
+            updateHistory("Бот", data.reply);
+          } else {
+            output.value = "Error: " + data.error;
+            updateHistory("Система", "Помилка API");
+          }
+        } catch (err) {
+          output.value = "Connection error.";
+          updateHistory("Система", "Помилка з'єднання");
+        } finally {
+          btn.disabled = false;
+          input.value = "";
+          input.focus();
+        }
+      }
+
+      btn.onclick = sendMessage;
+      input.onkeypress = (e) => {
+        if (e.key === "Enter") sendMessage();
+      };
+    </script>
+  </body>
+</html>
